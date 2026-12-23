@@ -1,0 +1,74 @@
+{
+  "version": "1.0.0",
+  "description": "城市功能六类判定：基于城市所在六边形（优先 L12 12.5km 网格，无覆盖回退 L25 25km 网格）上的纯空间实测指标按固定锚点归一化到 0–100 后加权合成。缺失成分按可用权重重归一化，可用权重占比<0.5 则该分项为 null。得分最高者为主导功能（若最高分<20 标为一般聚落/未显著专业化），次高为次主导功能。全部为公开固定常数，不随视图重算。",
+  "missing_rule": "仅使用非 null 成分按 Σ(w_i*N_i)/Σw_i(非空) 重归一化；可用权重比例 completeness<0.5 时该分项为 null",
+  "normalization": {
+    "linear": "N(x) = clip(100*(x-min)/(ref-min), 0, 100)",
+    "log1p": "N(x) = clip(100*ln(1+x/scale)/ln(1+ref/scale), 0, 100)"
+  },
+  "functions": [
+    {
+      "id": "hub_transport",
+      "name_zh": "综合交通枢纽型",
+      "color": "#d4a64a",
+      "components": [
+        {"indicator": "train_station_poi_count", "weight": 0.35, "transform": {"type": "log1p", "scale": 2, "ref": 40}},
+        {"indicator": "rail_length_km", "weight": 0.30, "transform": {"type": "log1p", "scale": 5, "ref": 300}},
+        {"indicator": "expressway_length_km", "weight": 0.20, "transform": {"type": "log1p", "scale": 10, "ref": 400}},
+        {"indicator": "airport_count", "weight": 0.15, "transform": {"type": "linear", "min": 0, "ref": 2}}
+      ]
+    },
+    {
+      "id": "industry_energy",
+      "name_zh": "工业与能源设施型",
+      "color": "#c86b4b",
+      "components": [
+        {"indicator": "power_plant_count", "weight": 0.30, "transform": {"type": "log1p", "scale": 1, "ref": 30}},
+        {"indicator": "quarry_area_km2", "weight": 0.20, "transform": {"type": "log1p", "scale": 0.5, "ref": 15}},
+        {"indicator": "transmission_line_length_km", "weight": 0.25, "transform": {"type": "log1p", "scale": 10, "ref": 600}},
+        {"indicator": "builtup_share", "weight": 0.25, "transform": {"type": "linear", "min": 0, "ref": 80}}
+      ]
+    },
+    {
+      "id": "port_trade",
+      "name_zh": "港口贸易型",
+      "color": "#4e91b8",
+      "components": [
+        {"indicator": "port_cargo_tons", "weight": 0.55, "transform": {"type": "log1p", "scale": 100, "ref": 20000}},
+        {"indicator": "port_container_teu", "weight": 0.45, "transform": {"type": "log1p", "scale": 10, "ref": 500}}
+      ]
+    },
+    {
+      "id": "science_education",
+      "name_zh": "科教研发型",
+      "color": "#7e6bb8",
+      "components": [
+        {"indicator": "university_poi_count", "weight": 0.45, "transform": {"type": "log1p", "scale": 3, "ref": 80}},
+        {"indicator": "research_institute_poi_count", "weight": 0.30, "transform": {"type": "log1p", "scale": 1, "ref": 20}},
+        {"indicator": "health_poi_count", "weight": 0.25, "transform": {"type": "log1p", "scale": 20, "ref": 400}}
+      ]
+    },
+    {
+      "id": "culture_tourism",
+      "name_zh": "历史文化与旅游资源型",
+      "color": "#5a9e7c",
+      "components": [
+        {"indicator": "cultural_heritage_poi_count", "weight": 0.40, "transform": {"type": "log1p", "scale": 5, "ref": 200}},
+        {"indicator": "leisure_tourism_poi_count", "weight": 0.35, "transform": {"type": "log1p", "scale": 2, "ref": 80}},
+        {"indicator": "protected_area_km2", "weight": 0.25, "transform": {"type": "log1p", "scale": 10, "ref": 500}}
+      ]
+    },
+    {
+      "id": "agriculture_ecology",
+      "name_zh": "农业与生态型",
+      "color": "#8aa64b",
+      "components": [
+        {"indicator": "cropland_area_km2", "weight": 0.45, "transform": {"type": "log1p", "scale": 5, "ref": 600}},
+        {"indicator": "forest_share", "weight": 0.30, "transform": {"type": "linear", "min": 0, "ref": 85}},
+        {"indicator": "grass_share", "weight": 0.25, "transform": {"type": "linear", "min": 0, "ref": 80}}
+      ]
+    }
+  ],
+  "general_fallback_label": "一般聚落（功能倾向不显著）",
+  "city_tier_rule": "等级参考 Natural Earth populated_places 的 featurecla 与 pop_max 字段：featurecla 含首都类标国家首都，含行政中心类标省会/首府；其余按 NE pop_max（估计人口，各点基准年不一，非普查口径）分档（>=100万、20万–100万、<20万）并并列展示 megacity 标记与 pop_max 原值。"
+}

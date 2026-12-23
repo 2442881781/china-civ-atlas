@@ -1,0 +1,91 @@
+{
+  "version": "1.0.0",
+  "palettes": {
+    "elevation": ["#2f6b4f", "#6fa663", "#c9c46e", "#c79a5b", "#9b6c4e", "#c9c3bd", "#f5f4f0"],
+    "population": ["#f7fbff", "#d8ecf8", "#a8d1ec", "#6aaed6", "#2f7fc1", "#1b5597", "#08306b"],
+    "economy": ["#fff8e7", "#f7e3b5", "#eec674", "#dfa442", "#c77b24", "#9e5215", "#6e330c"],
+    "income": ["#fff5eb", "#fee0c9", "#fdbb84", "#fc8d59", "#ef6548", "#d7301f", "#990000"],
+    "education": ["#fcf7fd", "#ecd9f2", "#d3aedf", "#b47ec4", "#9453a3", "#712d8c", "#4d1460"],
+    "industry": ["#f7f7f7", "#e3e7ea", "#c3d0d8", "#8ea9b8", "#5b8199", "#355e7b", "#183c56"],
+    "energy": ["#ffffcc", "#fed976", "#feb24c", "#fd8d3c", "#fc4e2a", "#e31a1c", "#800026"],
+    "agriculture": ["#ffffe5", "#f7fcb9", "#d9f0a3", "#addd8e", "#78c679", "#31a354", "#006837"],
+    "transport": ["#f1eef6", "#d7d0e8", "#b3a2d3", "#8a6fbd", "#6842a5", "#4b2585", "#2e0f59"],
+    "ecology": ["#f7fcf5", "#e5f5e0", "#c7e9c0", "#a1d99b", "#74c476", "#41ab5d", "#238b45"],
+    "risk": ["#fff5f0", "#fee0d2", "#fcbba1", "#fc9272", "#fb6a4a", "#de2d26", "#a50f15"],
+    "city_base": ["#e8e2d3", "#d5cbb5", "#bfb095", "#a18e70", "#806c4e", "#5d4c34", "#3b301f"]
+  },
+  "views": [
+    {
+      "id": "terrain", "name_zh": "地形", "default_field": "elevation_mean",
+      "fields": ["elevation_mean", "elevation_relief", "slope_mean", "slope_gt25_share", "elevation_max"],
+      "palette": "elevation", "show_hillshade": true, "show_cities": false,
+      "desc": "Copernicus GLO-90 DEM（概览约180m）统计的格内高程、起伏度与坡度。地形底图（山体阴影）默认开启，可关闭。"
+    },
+    {
+      "id": "population", "name_zh": "人口", "default_field": "pop_total",
+      "fields": ["pop_total", "civ_population", "pop_density", "pop_total_2000", "pop_total_2010", "pop_total_2024", "pop_census_official"],
+      "palette": "population", "show_hillshade": false, "show_cities": true,
+      "desc": "默认展示 WorldPop 2020 1km 人口分区求和（万人）；pop_total_2024 来自 R2024B UA 系列（模型版本不同）；pop_census_official 为七普/公报人口映射（标 C）。实测 WorldPop CHN 未覆盖港澳台陆地，相关格保留 null（灰色斜纹），绝不当 0。"
+    },
+    {
+      "id": "gdp", "name_zh": "GDP", "default_field": "civ_economy",
+      "fields": ["civ_economy", "gdp", "gdp_per_capita", "fiscal_revenue", "retail_sales"],
+      "palette": "economy", "show_hillshade": false, "show_cities": true,
+      "desc": "默认显示“经济产出能力指数”（含组成与权重可查明细）；切换 gdp 可查看所属行政区 GDP（亿元）人口权重分摊参考值。格网经济值为行政统计空间映射估算（标 C），非格网实测 GDP。"
+    },
+    {
+      "id": "income", "name_zh": "人均收入", "default_field": "income_per_capita",
+      "fields": ["income_per_capita", "income_urban", "income_rural", "gdp_per_capita"],
+      "palette": "income", "show_hillshade": false, "show_cities": true,
+      "desc": "各省/市统计公报居民人均可支配收入（优先地级市、否则省级）空间均值继承，格网值标 C（非格网实测）；未披露地区保留 null。"
+    },
+    {
+      "id": "education", "name_zh": "教育", "default_field": "civ_science",
+      "fields": ["civ_science", "university_count", "university_poi_count", "research_institute_poi_count", "rd_intensity", "edu_college_per_100k", "edu_avg_years", "undergrad_schools"],
+      "palette": "education", "show_hillshade": false, "show_cities": true,
+      "desc": "默认“科研与教育能力指数”；university_count 为教育部 2,919 所官方高校按属地人口权重分摊（C），university_poi_count 与 research_institute_poi_count 为 OSM 真实坐标点位计数。"
+    },
+    {
+      "id": "industry", "name_zh": "产业", "default_field": "share_secondary",
+      "fields": ["share_secondary", "share_primary", "share_tertiary", "gdp_secondary", "industrial_growth", "fai_growth", "foreign_trade_rmb", "industry_specialization_index", "cement_output", "steel_output"],
+      "palette": "industry", "show_hillshade": false, "show_cities": true,
+      "desc": "产业结构与工业指标（公报增加值结构占比/工业增速/外贸/产品产量等按所属行政区规则映射，标 C）；三级产业结构集中化指数公式见数据字典。"
+    },
+    {
+      "id": "energy", "name_zh": "能源", "default_field": "civ_energy",
+      "fields": ["civ_energy", "wind_turbine_count", "power_plant_count", "power_plant_coal_count", "power_plant_hydro_count", "power_plant_solar_count", "substation_hv_count", "transmission_line_length_km", "coal_output", "electricity_generation"],
+      "palette": "energy", "show_hillshade": false, "show_cities": false,
+      "desc": "默认“能源能力指数”由风机数量、电厂数、输电线路几何长度、≥200kV 变电站数四项纯空间实测构成（权重 0.25/0.25/0.30/0.20）。GPPD 装机库因官方下载失效全保留 null。可叠加电厂点位图层。"
+    },
+    {
+      "id": "agriculture", "name_zh": "农业", "default_field": "civ_agriculture",
+      "fields": ["civ_agriculture", "cropland_area_km2", "cropland_share", "grain_output", "meat_output", "grain_yield_per_ha", "precip_annual"],
+      "palette": "agriculture", "show_hillshade": false, "show_cities": false,
+      "desc": "默认“农业能力指数”（WorldCover 耕地面积 0.45 + 公报粮食产量耕地权重下推 0.55）；也可单独查看实测耕地占比或粮食产量映射值（C）。"
+    },
+    {
+      "id": "transport", "name_zh": "交通", "default_field": "civ_transport",
+      "fields": ["civ_transport", "rail_length_km", "expressway_length_km", "road_length_km", "road_density", "train_station_poi_count", "airport_count", "port_cargo_tons"],
+      "palette": "transport", "show_hillshade": false, "show_cities": true,
+      "desc": "默认“交通能力指数”（铁路股道几何长度、高速几何长度、主要公路几何长度、火车站 POI 数四项空间指标加权）。注意几何长度口径与官方营业里程不同（详见字典）；可叠加港口/机场图层。"
+    },
+    {
+      "id": "ecology", "name_zh": "生态", "default_field": "forest_share",
+      "fields": ["forest_share", "protected_area_km2", "wetland_share", "grass_share", "water_cover_share", "builtup_share", "air_quality_good_days_pct", "pm25_annual", "surface_water_good_pct", "forest_coverage_official", "temp_annual", "precip_annual", "solar_radiation", "wind_speed_10m"],
+      "palette": "ecology", "show_hillshade": false, "show_cities": false,
+      "desc": "ESA WorldCover 2021 地表覆盖占比（空间像元实测）、OSM 保护地相交面积、NASA POWER 气候因子，以及部分省份公报空气质量/森林覆盖率（C 均值继承，未披露保留 null）。"
+    },
+    {
+      "id": "disaster", "name_zh": "灾害风险", "default_field": "civ_disaster_risk",
+      "fields": ["civ_disaster_risk", "eq_energy_tj", "eq_max_mag", "eq_count_m5", "eq_count_m4_2000", "typhoon_storm_count", "typhoon_max_wind_ms", "slope_gt25_share", "disaster_loss_flood_drought_geo", "disaster_total_loss"],
+      "palette": "risk", "show_hillshade": false, "show_cities": false,
+      "desc": "默认“灾害风险指标”由历史地震能量(M≥5, 1900–2025)、台风 50km 缓冲轨迹频次(1950–2025)、>25° 坡度占比按 0.35/0.35/0.30 合成，属历史暴露度综合参考而非未来预测概率。无地震记录最大震级、无台风记录最大风速均保留 null。"
+    },
+    {
+      "id": "city_tier", "name_zh": "城市等级和功能", "default_field": "builtup_share",
+      "fields": ["builtup_share", "pop_total", "cultural_heritage_poi_count", "university_poi_count", "rail_length_km", "quarry_site_count"],
+      "palette": "city_base", "show_hillshade": false, "show_cities": true, "highlight_city_badges": true,
+      "desc": "底格可切换建设用地占比等指标；彩色圆标代表城市主导功能（按 city_functions.json 六类公式计算），外圈圆环/星标代表 NE 等级口径（首都/省会首府/pop_max 分档）。点击城市圆标查看完整城市档案。"
+    }
+  ]
+}

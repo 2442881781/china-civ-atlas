@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>中国地图 · 文明风格真实数据互动地图</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpolygon points=%2716,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5%27 fill=%27%231f3d33%27 stroke=%27%23d8b56d%27 stroke-width=%272%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="file-protocol-warning" class="protocol-warning" hidden>
+  <div class="pw-inner">
+    <strong>当前以 file:// 本地文件方式打开，浏览器安全策略会拦截数据读取。</strong>
+    <p>请在终端执行以下命令启动本地静态服务后访问（或在项目目录运行 <code>python scripts/serve.py</code>）：</p>
+    <code class="pw-cmd" id="serve-cmd">python3 -m http.server 8080 --directory web</code>
+    <button type="button" class="btn btn-gold" id="copy-serve-cmd" data-action="copy-serve-cmd">复制启动命令</button>
+  </div>
+</div>
+
+<div id="loading-screen" class="loading-screen">
+  <div class="loading-card">
+    <div class="hex-emblem" aria-hidden="true"></div>
+    <h1>中国地图</h1>
+    <p class="loading-sub">中国文明风格互动地图 · 真实公开数据空间分析平台</p>
+    <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="load-progress-track">
+      <div class="progress-bar" id="load-progress-bar"></div>
+    </div>
+    <p id="load-status-text" class="loading-status">正在初始化数据管线产物…</p>
+    <div id="load-error-box" class="error-box" hidden>
+      <p id="load-error-text"></p>
+      <button type="button" class="btn btn-gold" data-action="reload-page">重新加载</button>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="app" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+        <polygon points="22,2 40,12 40,32 22,42 4,32 4,12" fill="#1f3d33" stroke="#d8b56d" stroke-width="2.2"/>
+        <polygon points="22,8 34,15 34,29 22,36 10,29 10,15" fill="none" stroke="#d8b56d" stroke-width="1" opacity="0.7"/>
+        <text x="22" y="28" text-anchor="middle" font-size="16" fill="#f3dfad" font-family="serif">华</text>
+      </svg>
+      <div class="brand-text">
+        <h1>中国地图 <span class="brand-en">CHINA CIV ATLAS</span></h1>
+        <p>真实公开数据 · 文明视觉语言 · 非虚构空间分析</p>
+      </div>
+    </div>
+
+    <div class="search-box" role="search">
+      <input id="global-search" type="search" aria-label="搜索省、市、县或主要城市" placeholder="搜索省 / 市 / 县 / 城市（按 / 聚焦）" autocomplete="off" aria-expanded="false" aria-controls="search-results" role="combobox">
+      <kbd class="search-kbd" aria-hidden="true">/</kbd>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果" hidden></div>
+    </div>
+
+    <nav class="top-actions" aria-label="全局分析工具">
+      <button type="button" class="btn btn-top" data-action="open-table" title="省/市/县三级统计表与导出">统计表</button>
+      <button type="button" class="btn btn-top" data-action="open-compare" title="两个地区/格网对比">对比 <span id="cmp-count-badge" class="mini-badge" hidden>0</span></button>
+      <button type="button" class="btn btn-top" data-action="open-trend" title="历年数据趋势">趋势</button>
+      <button type="button" class="btn btn-top" data-action="open-scatter" title="散点图与相关性分析">散点</button>
+      <button type="button" class="btn btn-top" data-action="open-docs" title="数据来源、数据字典、方法说明与质量检查">来源·字典·QA</button>
+      <span class="top-sep" aria-hidden="true"></span>
+      <button type="button" class="btn btn-top btn-icon-text" data-action="share-link" title="生成可复原当前视图的分享链接">分享</button>
+      <button type="button" class="btn btn-top btn-icon-text" data-action="export-png" title="导出当前地图视图为高清 PNG 图片">导出图片</button>
+      <button type="button" class="btn btn-top btn-icon-only" data-action="toggle-theme" id="theme-toggle-btn" aria-label="切换暗色/亮色主题" title="切换暗色/亮色主题">◐</button>
+    </nav>
+  </header>
+
+  <div class="workspace">
+    <aside id="left-panel" class="sidebar left-panel" aria-label="地图视图与图层控制">
+      <div class="panel-head">
+        <span>地图主题与图层控制</span>
+      </div>
+      <div class="left-scroll">
+        <section class="control-section">
+          <div id="view-grid" class="view-grid" role="group" aria-label="12 个主题视图切换"></div>
+        </section>
+
+        <section class="control-section">
+          <label class="field-label" for="field-select">当前视图展示字段</label>
+          <select id="field-select" class="input-select"></select>
+          <p id="view-desc-text" class="hint-text"></p>
+          <div id="field-caliber-badges" class="badge-row"></div>
+        </section>
+
+        <section class="control-section">
+          <span class="field-label">六边形网格精度</span>
+          <div class="seg-group" role="group" aria-label="网格精度选择">
+            <button type="button" class="seg-btn active" data-grid-mode="auto">自动放大加密</button>
+            <button type="button" class="seg-btn" data-grid-mode="L25">25km</button>
+            <button type="button" class="seg-btn" data-grid-mode="L12">12.5km</button>
+            <button type="button" class="seg-btn" data-grid-mode="L6">6.25km</button>
+          </div>
+          <p id="grid-status-text" class="hint-text">当前网格：25 km 边长</p>
+        </section>
+
+        <section class="control-section">
+          <span class="field-label">叠加图层（真实要素）</span>
+          <div id="layer-toggles" class="toggle-list">
+            <label class="toggle-item"><input type="checkbox" data-layer="hillshade" checked> 山体阴影与高程地形底图</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="province_borders" checked> 省级边界（含港澳台）</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="prefecture_borders" checked> 地级边界</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="county_borders"> 县级边界（按需加载）</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="townships" id="layer-townships-cb"> 乡镇面（仅 OSM 部分覆盖，非全国全量）</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="hydro" checked> 水系（河流、湖泊、海岸线）</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="cities" checked> 城市点位与功能徽章</label>
+            <div class="label-subgroup" role="group" aria-label="地图地名标注">
+              <label class="toggle-item"><input type="checkbox" data-layer="city_labels" checked> 城市名称标注（随缩放逐级显示全部等级）</label>
+              <label class="toggle-item"><input type="checkbox" data-layer="admin_labels" checked> 行政区名称标注（省 / 市 / 县名称）</label>
+              <div class="label-level-row">
+                <label for="admin-label-level">行政区标注层级</label>
+                <select id="admin-label-level" class="mini-select" aria-label="行政区标注层级">
+                  <option value="auto" selected>自动（随缩放切换）</option>
+                  <option value="province">仅省级名称</option>
+                  <option value="prefecture">仅地级名称</option>
+                  <option value="county">仅县级名称</option>
+                </select>
+              </div>
+              <p class="hint-text">选中或悬停的城市与行政区始终显示名称；点击地名标签可直接打开对应档案。</p>
+            </div>
+            <label class="toggle-item"><input type="checkbox" data-layer="airports"> 民用主要机场（Natural Earth）</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="ports"> 匹配坐标港口及吞吐（MOT/NE）</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="power_plants"> 电厂设施点（OSM/Overture）</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="quarries"> 露天矿/采石面（Top 面积点面）</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="national_parks"> 国家公园矢量面（已矢量化部分）</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="typhoon_tracks"> 强台风最佳路径线（2000–2025）</label>
+            <label class="toggle-item"><input type="checkbox" data-layer="earthquakes"> M≥6 历史地震震中（1900–2025）</label>
+          </div>
+          <div class="toggle-item highlight-opt">
+            <label class="toggle-item"><input type="checkbox" data-layer="highlight_admin_mapped"> 叠加斜纹标识行政映射估算指标</label>
+          </div>
+          <label class="toggle-item scs-toggle-item"><input type="checkbox" data-layer="scs_inset" checked> 显示右下角南海诸岛示意附图框</label>
+        </section>
+
+        <section class="control-section legend-inline-box">
+          <span class="field-label">战略符号图例（对应真实字段）</span>
+          <div class="symbol-legend">
+            <span><i class="sym-dot" style="background:#d4a64a"></i>交通枢纽型城市</span>
+            <span><i class="sym-dot" style="background:#c86b4b"></i>工业与能源型城市</span>
+            <span><i class="sym-dot" style="background:#4e91b8"></i>港口贸易型城市</span>
+            <span><i class="sym-dot" style="background:#7e6bb8"></i>科教研发型城市</span>
+            <span><i class="sym-dot" style="background:#5a9e7c"></i>文旅资源型城市</span>
+            <span><i class="sym-dot" style="background:#8aa64b"></i>农业与生态型城市</span>
+            <span><i class="sym-mark sym-ring"></i>双层金环：首都/省会级（NE口径）</span>
+            <span><i class="sym-mark sym-bolt"></i>闪电符号：电厂设施点</span>
+            <span><i class="sym-mark sym-anc"></i>方锚符号：已匹配港口</span>
+            <span><i class="sym-mark sym-air"></i>十字翼：机场点位</span>
+            <span><i class="sym-mark sym-eq"></i>红同心圈：M≥6 地震震中</span>
+          </div>
+        </section>
+
+        <section class="control-section quick-jumps">
+          <span class="field-label">快捷定位与范围口径</span>
+          <div class="quick-btn-grid">
+            <button type="button" class="btn btn-small" data-jump-admin="110000">北京</button>
+            <button type="button" class="btn btn-small" data-jump-admin="310000">上海</button>
+            <button type="button" class="btn btn-small" data-jump-admin="440000">广东</button>
+            <button type="button" class="btn btn-small" data-jump-admin="540000">西藏</button>
+            <button type="button" class="btn btn-small" data-jump-admin="710000">台湾省</button>
+            <button type="button" class="btn btn-small" data-jump-admin="810000">香港</button>
+            <button type="button" class="btn btn-small" data-jump-admin="820000">澳门</button>
+            <button type="button" class="btn btn-small" data-action="open-scs-scope">南海·口径</button>
+          </div>
+          <button type="button" class="btn btn-small btn-block" data-action="reset-camera">复位全国主视图（含南海附图）</button>
+        </section>
+      </div>
+    </aside>
+
+    <main class="map-area" id="map-area">
+      <button type="button" class="btn panel-float-btn" data-action="toggle-left-collapse" aria-label="展开或收起左侧主题与图层控制面板" title="展开/收起主题与图层控制面板">☰ 主题图层</button>
+      <canvas id="map-canvas" tabindex="0" aria-label="中国文明风格六边形互动地图：拖动平移、滚轮缩放、点击六边形或城市查看详情"></canvas>
+      <div id="map-top-banner" class="map-top-banner" hidden></div>
+      <div id="map-loading-pill" class="map-loading-pill" hidden>正在加载精细网格分块…</div>
+
+      <div class="zoom-controls" role="group" aria-label="地图缩放控制">
+        <button type="button" class="btn zoom-btn" data-action="zoom-in" aria-label="放大地图" title="放大（+）">+</button>
+        <button type="button" class="btn zoom-btn" data-action="zoom-out" aria-label="缩小地图" title="缩小（-）">−</button>
+        <button type="button" class="btn zoom-btn" data-action="reset-camera" aria-label="复位视图" title="复位全国视图">◎</button>
+      </div>
+
+      <div id="scs-inset" class="scs-inset">
+        <div class="scs-head">
+          <span>南海诸岛示意图框</span>
+          <button type="button" class="btn btn-ghost btn-xs" data-action="open-scs-scope" title="查看南海数据范围与边界口径说明" aria-label="查看南海口径说明">?</button>
+        </div>
+        <div class="scs-canvas-wrap">
+          <canvas id="scs-canvas" aria-label="南海诸岛六边形与示意参考线小图，可点击格网"></canvas>
+        </div>
+        <div class="scs-foot">独立缩放示意 ｜ 金点=岛礁位置 · 线为NE参考</div>
+      </div>
+    </main>
+
+    <aside id="detail-drawer" class="sidebar inspector" aria-label="详情面板" hidden>
+      <div class="inspector-head">
+        <span id="inspector-title">详情</span>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="close-inspector" aria-label="关闭详情面板">✕</button>
+      </div>
+      <div id="inspector-body" class="inspector-body"></div>
+    </aside>
+  </div>
+
+  <footer class="bottombar">
+    <div class="legend-bar-wrap">
+      <div class="legend-title-row">
+        <span id="legend-title">图例</span>
+        <label class="legend-scale-mode" for="legend-scale-mode">色带锚点
+          <select id="legend-scale-mode" class="mini-select">
+            <option value="log-percentile">对数色阶 ln(1+x) · p5–p95 锚点</option>
+            <option value="percentile">全局 p5–p95 固定刻度（线性）</option>
+            <option value="full">全局 min–max 刻度</option>
+            <option value="zero-max">从 0 起刻度（适合非负量）</option>
+          </select>
+        </label>
+      </div>
+      <div class="legend-bar-row">
+        <span id="legend-min-label" class="legend-num">0</span>
+        <canvas id="legend-gradient-canvas" width="220" height="14" aria-hidden="true"></canvas>
+        <span id="legend-max-label" class="legend-num">100</span>
+      </div>
+    </div>
+    <div class="legend-missing">
+      <span class="legend-swatch swatch-missing"></span><span>null 缺失/未覆盖（非0）</span>
+      <span class="legend-swatch swatch-estimated"></span><span>行政映射/估算斜纹</span>
+    </div>
+    <div class="grade-badges" title="数据质量等级：A 官方权威/空间实测，B 官方汇编或文献转载，C 行政均值继承/分摊估算，null 缺失">
+      <span class="grade-tag grade-a">A 官方/实测</span>
+      <span class="grade-tag grade-b">B 汇编</span>
+      <span class="grade-tag grade-c">C 映射估算</span>
+    </div>
+    <div class="scale-bar-box">
+      <div id="scale-line" class="scale-line"><span></span></div>
+      <span id="scale-label">100 km</span>
+    </div>
+    <div class="status-strip" id="status-text" aria-live="polite">就绪</div>
+  </footer>
+</div>
+
+<!-- Overlays live outside #app grid so they never create implicit grid tracks -->
+<div id="modal-host" class="modal-host" hidden>
+  <div class="modal-backdrop" data-action="close-modal-backdrop"></div>
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <header class="modal-header">
+      <h2 id="modal-title">面板</h2>
+      <button type="button" class="btn btn-ghost" data-action="close-modal" aria-label="关闭弹窗">✕ 关闭</button>
+    </header>
+    <div class="modal-tabs" id="modal-tabs" role="tablist" hidden></div>
+    <div class="modal-body" id="modal-body"></div>
+  </section>
+</div>
+
+<div id="toast-host" class="toast-host" aria-live="polite" aria-atomic="false"></div>
+<div id="chart-tooltip" class="chart-tooltip" hidden></div>
+
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/map.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
