@@ -267,7 +267,7 @@ python3 -m http.server 8080 --directory web
 2. **从原始公开数据完整重建**：先建虚拟环境并安装依赖，再运行管线（下载约数十 GB 原始公开数据并生成 `data/processed/` 与 `web/data/`）：
 
 ```bash
-git clone https://github.com/2442881781/china-civ-atlas.git
+git clone https://github.com/chu-miao/china-civ-atlas.git
 cd china-civ-atlas
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python scripts/run_all.py            # 联网下载原始数据并完整构建（含 web/data）
